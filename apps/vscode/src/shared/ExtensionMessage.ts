@@ -123,6 +123,7 @@ export interface ExtensionState {
 	localAgentsRulesToggles: ClineRulesToggles
 	mcpResponsesCollapsed?: boolean
 	useAutoCondense?: boolean
+	breakEndlessLoopsEnabled?: boolean
 	compactionStrategy?: string
 	webSearchEnabled?: boolean
 	subagentsEnabled?: boolean

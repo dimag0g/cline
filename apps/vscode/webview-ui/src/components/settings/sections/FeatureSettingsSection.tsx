@@ -148,6 +148,7 @@ const FeatureSettingsSection = ({ renderSectionHeader }: FeatureSettingsSectionP
 		hooksEnabled,
 		mcpDisplayMode,
 		useAutoCondense,
+		breakEndlessLoopsEnabled,
 		compactionStrategy,
 		webSearchEnabled,
 		subagentsEnabled,
@@ -212,6 +213,14 @@ const FeatureSettingsSection = ({ renderSectionHeader }: FeatureSettingsSectionP
 									</SelectContent>
 								</Select>
 							</div>
+							<FeatureRow
+								checked={breakEndlessLoopsEnabled ?? true}
+								description="Warns the model when it repeats the same tool call with identical arguments, and stops the task if a loop is detected."
+								disabled={false}
+								id="break-endless-loops"
+								label="Break Endless Loops"
+								onChange={(checked) => updateSetting("breakEndlessLoopsEnabled", checked)}
+							/>
 							<FeatureRow
 								checked={webSearchEnabled}
 								description="Let the model search the web when the selected provider and model support it. Applies to new tasks."

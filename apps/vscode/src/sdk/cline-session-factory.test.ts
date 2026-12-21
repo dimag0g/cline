@@ -1654,10 +1654,24 @@ describe("buildSessionConfig", () => {
 		expect(config.compaction).toBeUndefined()
 	})
 
-	it("configures SDK loop detection", async () => {
+	it.each([
+		{ enabled: undefined, expected: { softThreshold: 3, hardThreshold: 5 } },
+		{ enabled: true, expected: { softThreshold: 3, hardThreshold: 5 } },
+		{ enabled: false, expected: false },
+	])("configures SDK loop detection when the global setting is $enabled", async ({ enabled, expected }) => {
+		mocks.stateManager.getGlobalSettingsKey.mockImplementation((key: string) => {
+			if (key === "breakEndlessLoopsEnabled") {
+				return enabled
+			}
+			if (key === "subagentsEnabled" || key === "useAutoCondense") {
+				return false
+			}
+			return undefined
+		})
+
 		const config = await buildSessionConfig({ cwd: "/tmp/workspace" })
 
-		expect(config.execution?.loopDetection).toEqual({ softThreshold: 3, hardThreshold: 5 })
+		expect(config.execution?.loopDetection).toEqual(expected)
 	})
 
 	it("lets task useAutoCondense override the global setting", async () => {

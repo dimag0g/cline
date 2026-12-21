@@ -299,6 +299,7 @@ export const ExtensionStateContextProvider: React.FC<{
 		welcomeViewCompleted: false,
 		mcpResponsesCollapsed: false, // Default value (expanded), will be overwritten by extension state
 		useAutoCondense: true,
+		breakEndlessLoopsEnabled: true,
 		compactionStrategy: "basic",
 		webSearchEnabled: false,
 		subagentsEnabled: false,

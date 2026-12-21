@@ -1,8 +1,9 @@
 import { Empty } from "@shared/proto/cline/common"
-import { UpdateSettingsRequest } from "@shared/proto/cline/state"
+import { UpdateSettingsRequest, UpdateSettingsRequestCli } from "@shared/proto/cline/state"
 import { describe, expect, it, vi } from "vitest"
 import { refreshRemoteConfig } from "./refreshRemoteConfig"
 import { updateSettings } from "./updateSettings"
+import { updateSettingsCli } from "./updateSettingsCli"
 
 describe("SDK remote-config refresh handlers", () => {
 	it("uses the authoritative SDK path for manual refresh", async () => {
@@ -79,5 +80,36 @@ describe("SDK session setting handlers", () => {
 		await updateSettings(controller as never, UpdateSettingsRequest.create({ enableCheckpointsSetting: true }))
 
 		expect(handleCheckpointsSettingChanged).not.toHaveBeenCalled()
+	})
+
+	it("persists the endless-loop protection setting", async () => {
+		const controller = {
+			stateManager: {
+				setGlobalState: vi.fn(),
+			},
+			postStateToWebview: vi.fn().mockResolvedValue(undefined),
+		}
+
+		await updateSettings(controller as never, UpdateSettingsRequest.create({ breakEndlessLoopsEnabled: false }))
+
+		expect(controller.stateManager.setGlobalState).toHaveBeenCalledWith("breakEndlessLoopsEnabled", false)
+	})
+
+	it("persists the endless-loop protection setting from CLI settings updates", async () => {
+		const controller = {
+			stateManager: {
+				setGlobalState: vi.fn(),
+				setGlobalStateBatch: vi.fn(),
+				getGlobalSettingsKey: vi.fn(),
+			},
+			postStateToWebview: vi.fn().mockResolvedValue(undefined),
+		}
+
+		await updateSettingsCli(
+			controller as never,
+			UpdateSettingsRequestCli.create({ settings: { breakEndlessLoopsEnabled: false } }),
+		)
+
+		expect(controller.stateManager.setGlobalState).toHaveBeenCalledWith("breakEndlessLoopsEnabled", false)
 	})
 })
