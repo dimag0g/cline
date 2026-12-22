@@ -2153,6 +2153,33 @@ describe("translateSessionEvent — full streaming flow", () => {
 // ---------------------------------------------------------------------------
 
 describe("translateSessionEvent — agent_event notice", () => {
+	it("renders loop-detection notices as warning rows", () => {
+		const result = translateSessionEvent(
+			{
+				type: "agent_event",
+				payload: {
+					sessionId: "session-1",
+					event: {
+						type: "notice",
+						noticeType: "status",
+						reason: "loop_detection",
+						message: "Detected 3 consecutive identical calls to `read_files`; consider trying a different approach.",
+					},
+				},
+			},
+			new MessageTranslatorState(),
+		)
+
+		expect(result.messages).toEqual([
+			expect.objectContaining({
+				type: "say",
+				say: "loop_detection_notice",
+				text: "Detected 3 consecutive identical calls to `read_files`; consider trying a different approach.",
+				partial: false,
+			}),
+		])
+	})
+
 	it("translates notice event to info message", () => {
 		const state = new MessageTranslatorState()
 		const event: CoreSessionEvent = {
@@ -4466,6 +4493,33 @@ describe("tool display paths are relativized to the cwd", () => {
 		// The hidden injection is not a turn boundary: the final text keeps the
 		// inferred completion retag.
 		expect(clineMessages.some((m) => m.say === "completion_result" || m.ask === "completion_result")).toBe(true)
+	})
+
+	it("renders loop-detection notices as warning rows instead of user bubbles", () => {
+		const clineMessages = sdkMessagesToClineMessages([
+			{ role: "user", content: "Repeat the read until you find the file." },
+			{
+				role: "user",
+				content: [
+					{
+						type: "text",
+						text: "Detected 3 consecutive identical calls to `read_files`; consider trying a different approach.",
+					},
+				],
+				metadata: { kind: "loop_detection_notice", userRunSpan: 0 },
+			},
+			{ role: "assistant", content: [{ type: "text", text: "I'll try another approach." }] },
+		])
+
+		expect(clineMessages).toContainEqual(
+			expect.objectContaining({
+				type: "say",
+				say: "loop_detection_notice",
+				text: "Detected 3 consecutive identical calls to `read_files`; consider trying a different approach.",
+			}),
+		)
+		expect(clineMessages.some((message) => message.say === "user_feedback")).toBe(false)
+		expect(clineMessages.some((message) => message.say === "completion_result")).toBe(true)
 	})
 
 	it("relativizes persisted-history tool paths via options.cwd", () => {

@@ -1157,6 +1157,9 @@ export async function buildSessionConfig(input: SessionConfigInput): Promise<Cor
 		checkpoint: {
 			enabled: enableCheckpoints,
 		},
+		execution: {
+			loopDetection: { softThreshold: 3, hardThreshold: 5 },
+		},
 		enableSpawnAgent: false,
 		enableAgentTeams: false,
 		...(useAutoCondense

@@ -1538,6 +1538,13 @@ export class SessionRuntime {
 				this.conversation.appendMessage({
 					role: "user",
 					content: [{ type: "text", text: verdict.message }],
+					metadata: { kind: "loop_detection_notice", userRunSpan: 0 },
+				});
+				this.emitLegacyEvent({
+					type: "notice",
+					noticeType: "status",
+					reason: "loop_detection",
+					message: verdict.message,
 				});
 			}
 			return;

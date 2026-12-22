@@ -189,6 +189,7 @@ export interface AgentNoticeEvent extends AgentEventMetadata {
 		| "completion_without_submit"
 		| "tool_execution_failed"
 		| "mistake_limit"
+		| "loop_detection"
 		| "auto_compaction"
 		| "manual_compaction"
 		| "compaction_budget_emergency";

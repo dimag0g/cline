@@ -859,6 +859,16 @@ export const ChatRowContent = memo(
 								</div>
 							</div>
 						)
+					case "loop_detection_notice":
+						return (
+							<div className="flex items-start gap-2 py-2.5 px-3 bg-quote rounded-sm text-base text-foreground opacity-90 mb-2">
+								<i className="codicon codicon-warning text-notification-foreground mt-0.5 shrink-0" />
+								<div className="break-words flex-1">
+									<span className="font-medium">Loop detection: </span>
+									<span>{message.text}</span>
+								</div>
+							</div>
+						)
 					case "text": {
 						const hasText = !!message.text?.trim()
 						return (

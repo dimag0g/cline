@@ -1909,6 +1909,17 @@ function translateAgentEvent(event: AgentEvent, state: MessageTranslatorState): 
 		}
 
 		case "notice": {
+			if (event.reason === "loop_detection") {
+				messages.push({
+					ts: state.nextTs(),
+					type: "say",
+					say: "loop_detection_notice",
+					text: event.message,
+					partial: false,
+				})
+				break
+			}
+
 			// Status notices carry structured runtime progress. Compaction ones
 			// become a live divider row that is updated in place from "started" to
 			// its terminal state; the known-internal ones are diagnostics with no
@@ -2536,6 +2547,20 @@ export function sdkMessagesToClineMessages(
 					type: "say",
 					say: "hook_status",
 					text: JSON.stringify(chip),
+					partial: false,
+				})
+			}
+			continue
+		}
+
+		if (message.metadata?.kind === "loop_detection_notice") {
+			const text = typeof message.content === "string" ? message.content : textContentBlocksToText(message.content)
+			if (text) {
+				clineMessages.push({
+					ts: state.nextTs(),
+					type: "say",
+					say: "loop_detection_notice",
+					text,
 					partial: false,
 				})
 			}

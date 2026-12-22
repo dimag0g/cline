@@ -249,6 +249,7 @@ export type ClineAsk =
 export type ClineSay =
 	| "task"
 	| "error"
+	| "loop_detection_notice"
 	| "api_req_started"
 	| "api_req_finished"
 	| "text"

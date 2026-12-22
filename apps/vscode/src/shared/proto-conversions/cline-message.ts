@@ -73,6 +73,7 @@ function convertClineSayToProtoEnum(say: AppClineSay | undefined): ClineSay | un
 	const mapping: Record<AppClineSay, ClineSay> = {
 		task: ClineSay.TASK,
 		error: ClineSay.ERROR,
+		loop_detection_notice: ClineSay.LOOP_DETECTION_NOTICE,
 		api_req_started: ClineSay.API_REQ_STARTED,
 		api_req_finished: ClineSay.API_REQ_FINISHED,
 		text: ClineSay.TEXT,
@@ -124,6 +125,7 @@ function convertProtoEnumToClineSay(say: ClineSay): AppClineSay | undefined {
 	const mapping: Record<Exclude<ClineSay, ClineSay.UNRECOGNIZED>, AppClineSay> = {
 		[ClineSay.TASK]: "task",
 		[ClineSay.ERROR]: "error",
+		[ClineSay.LOOP_DETECTION_NOTICE]: "loop_detection_notice",
 		[ClineSay.API_REQ_STARTED]: "api_req_started",
 		[ClineSay.API_REQ_FINISHED]: "api_req_finished",
 		[ClineSay.TEXT]: "text",

@@ -2831,6 +2831,15 @@ describe("SessionRuntime.run — tracker wiring (P1 #3)", () => {
 		);
 		await session.run("loop-me");
 		expect(abortCalls.length).toBeGreaterThanOrEqual(1);
+		expect(session.getMessages()).toContainEqual(
+			expect.objectContaining({
+				role: "user",
+				metadata: expect.objectContaining({
+					kind: "loop_detection_notice",
+					userRunSpan: 0,
+				}),
+			}),
+		);
 	});
 
 	it("resets loop detection when run() starts a fresh conversation", async () => {

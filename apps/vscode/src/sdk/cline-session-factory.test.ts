@@ -1654,6 +1654,12 @@ describe("buildSessionConfig", () => {
 		expect(config.compaction).toBeUndefined()
 	})
 
+	it("configures SDK loop detection", async () => {
+		const config = await buildSessionConfig({ cwd: "/tmp/workspace" })
+
+		expect(config.execution?.loopDetection).toEqual({ softThreshold: 3, hardThreshold: 5 })
+	})
+
 	it("lets task useAutoCondense override the global setting", async () => {
 		let globalUseAutoCondense = true
 		mocks.stateManager.getGlobalSettingsKey.mockImplementation((key: string) => {
