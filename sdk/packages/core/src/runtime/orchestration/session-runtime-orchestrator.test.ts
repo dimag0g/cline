@@ -2924,7 +2924,8 @@ describe("SessionRuntime.run — tracker wiring (P1 #3)", () => {
 		// the warning instead of the actual (identical) tool output.
 		const control = await hooks?.afterTool?.(ctx as never);
 		expect(control?.result).toMatchObject({
-			output: "Detected 3 consecutive identical calls to `same`; consider trying a different approach.",
+			output:
+				"Detected 3 consecutive identical calls to `same`; consider trying a different approach.",
 		});
 
 		// The substitution is consumed once; a later call for the same id is

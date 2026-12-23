@@ -1385,7 +1385,7 @@ export class SessionRuntime {
 					event.toolCall.toolName,
 					event.toolCall.input,
 					event.iteration,
-				event.toolCall.toolCallId,
+					event.toolCall.toolCallId,
 				);
 				break;
 			}

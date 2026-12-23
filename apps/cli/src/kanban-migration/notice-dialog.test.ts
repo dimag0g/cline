@@ -47,9 +47,7 @@ describe("resolveProviderNoticeKeyAction", () => {
 	});
 
 	it("closes on Escape or any other key, and ignores modifier-held keys", () => {
-		expect(resolveProviderNoticeKeyAction({ name: "escape" })).toBe(
-			"dismiss",
-		);
+		expect(resolveProviderNoticeKeyAction({ name: "escape" })).toBe("dismiss");
 		expect(resolveProviderNoticeKeyAction({ name: "q" })).toBe("dismiss");
 		expect(resolveProviderNoticeKeyAction({ name: "c", ctrl: true })).toBe(
 			"ignore",
