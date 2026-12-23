@@ -129,9 +129,9 @@ export function extractPersistedHookContextChips(message: SdkUserMessage): Persi
 export function isSyntheticSdkUserMessage(message: SdkUserMessage): boolean {
 	// Runtime-generated messages (hook context, compaction summaries) carry a
 	// display role that marks them model-facing only.
-	const metadata = message.metadata as { displayRole?: unknown } | undefined
+	const metadata = message.metadata as { displayRole?: unknown; kind?: unknown } | undefined
 	const displayRole = typeof metadata?.displayRole === "string" ? metadata.displayRole.trim().toLowerCase() : undefined
-	if (displayRole === "system" || displayRole === "status") {
+	if (displayRole === "system" || displayRole === "status" || metadata?.kind === "loop_detection_notice") {
 		return true
 	}
 	const text = extractSdkUserText(message)
@@ -180,7 +180,7 @@ export function getSdkCheckpointRunCountForMessageIndex(sdkMessages: SdkUserMess
 			message.metadata && typeof message.metadata === "object" && !Array.isArray(message.metadata)
 				? (message.metadata as Record<string, unknown>)
 				: undefined
-		if (metadata?.kind !== "recovery_notice") {
+		if (metadata?.kind !== "recovery_notice" && metadata?.kind !== "loop_detection_notice") {
 			runCount += 1
 		}
 	}

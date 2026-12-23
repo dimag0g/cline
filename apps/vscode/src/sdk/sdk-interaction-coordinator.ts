@@ -98,11 +98,12 @@ export class SdkInteractionCoordinator {
 	): Promise<ConsecutiveMistakeLimitDecision> {
 		const detail = context.details?.trim()
 		const latest = detail ? `${context.reason}: ${detail}` : `${context.reason} at iteration ${context.iteration}`
+		const isLoopDetectionStop = detail?.includes("consecutive identical calls") ?? false
 		const errorMessage: ClineMessage = {
 			ts: this.nextMessageTs(),
 			type: "say",
 			say: "error",
-			text: `Cline ran into ${context.consecutiveMistakes} errors in a row and stopped the task.\n\nLatest: ${latest}\n\nSend a message to give Cline guidance and continue the task.`,
+			text: `${isLoopDetectionStop ? "Cline detected a repeated tool call with identical arguments and stopped to avoid a loop." : `Cline ran into ${context.consecutiveMistakes} errors in a row and stopped the task.`}\n\nLatest: ${latest}\n\nSend a message to give Cline guidance and continue the task.`,
 			partial: false,
 		}
 

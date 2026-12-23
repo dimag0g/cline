@@ -178,6 +178,10 @@ export async function updateSettings(controller: Controller, request: UpdateSett
 			controller.stateManager.setGlobalState("useAutoCondense", request.useAutoCondense)
 		}
 
+		if (request.breakEndlessLoopsEnabled !== undefined) {
+			controller.stateManager.setGlobalState("breakEndlessLoopsEnabled", request.breakEndlessLoopsEnabled)
+		}
+
 		// Update web search setting (stored in the SDK global settings file; applied when the next session is built)
 		if (request.webSearchEnabled !== undefined) {
 			setModelToolEnabledGlobally("web_search", !!request.webSearchEnabled)

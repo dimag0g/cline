@@ -10,6 +10,7 @@ const mockExtensionState = vi.hoisted(() => ({
 		showFeatureTips: false,
 		mcpDisplayMode: "rich",
 		useAutoCondense: false,
+		breakEndlessLoopsEnabled: true,
 		compactionStrategy: "basic",
 		subagentsEnabled: false,
 		worktreesEnabled: { user: true, featureFlag: true },
@@ -32,6 +33,7 @@ describe("FeatureSettingsSection", () => {
 		mockExtensionState.value = {
 			...mockExtensionState.value,
 			useAutoCondense: false,
+			breakEndlessLoopsEnabled: true,
 			compactionStrategy: "basic",
 		}
 	})
@@ -82,6 +84,28 @@ describe("FeatureSettingsSection", () => {
 		fireEvent.click(screen.getByRole("switch", { name: "Hooks" }))
 
 		expect(mockUpdateSetting).toHaveBeenCalledWith("hooksEnabled", true)
+	})
+
+	it("renders and updates Break Endless Loops in the Agent section", () => {
+		const { container } = render(<FeatureSettingsSection renderSectionHeader={() => null} />)
+
+		const agentSection = container.querySelector("#agent-features")
+		const loopToggle = screen.getByRole("switch", { name: "Break Endless Loops" })
+
+		expect(agentSection?.querySelector("#break-endless-loops-setting-control")).toBeTruthy()
+		expect(screen.getByText(/Warns the model when it repeats the same tool call/)).toBeTruthy()
+		expect(loopToggle).toHaveAttribute("aria-checked", "true")
+		expect(loopToggle).not.toBeDisabled()
+
+		const agentContent = agentSection?.textContent ?? ""
+		const positions = ["Auto Compact", "Auto Compact Strategy", "Break Endless Loops", "Web Search"].map((label) =>
+			agentContent.indexOf(label),
+		)
+		expect(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1]))).toBe(true)
+
+		fireEvent.click(loopToggle)
+
+		expect(mockUpdateSetting).toHaveBeenCalledWith("breakEndlessLoopsEnabled", false)
 	})
 
 	it("calls updateSetting with showFeatureTips when toggled", () => {

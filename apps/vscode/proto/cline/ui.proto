@@ -78,6 +78,7 @@ enum ClineSay {
   COMPACTION = 37;
   PLAN_COMPLETION_RESULT = 38;
   CLOUD_PROVISIONING = 39;
+  LOOP_DETECTION_NOTICE = 40;
 }
 
 // Enum for ClineSayTool tool types

@@ -2831,6 +2831,115 @@ describe("SessionRuntime.run — tracker wiring (P1 #3)", () => {
 		);
 		await session.run("loop-me");
 		expect(abortCalls.length).toBeGreaterThanOrEqual(1);
+		expect(session.getMessages()).toContainEqual(
+			expect.objectContaining({
+				role: "user",
+				metadata: expect.objectContaining({
+					kind: "loop_detection_notice",
+					userRunSpan: 0,
+				}),
+			}),
+		);
+	});
+
+	it("substitutes the tool result with the soft warning so the model sees it", async () => {
+		const identical = (i: number): AgentRuntimeEvent => ({
+			type: "tool-started",
+			iteration: i,
+			toolCall: {
+				type: "tool-call",
+				toolCallId: `tc${i}`,
+				toolName: "same",
+				input: { a: 1 },
+			},
+			snapshot: makeSnapshot(),
+		});
+		let listener: ((e: AgentRuntimeEvent) => void) | undefined;
+		let hooks: AgentRuntimeConfig["hooks"];
+		const runtime = {
+			async run() {
+				for (const e of [
+					{ type: "turn-started", iteration: 1, snapshot: makeSnapshot() },
+					identical(1),
+					identical(2),
+					identical(3),
+				]) {
+					listener?.(e);
+				}
+				return {
+					agentId: "agent_fake",
+					runId: "run_fake",
+					status: "completed",
+					iterations: 1,
+					outputText: "",
+					messages: [],
+					usage: {
+						inputTokens: 0,
+						outputTokens: 0,
+						cacheReadTokens: 0,
+						cacheWriteTokens: 0,
+						totalCost: 0,
+					},
+				} satisfies AgentRunResult;
+			},
+			abort() {},
+			subscribe(l: (e: AgentRuntimeEvent) => void) {
+				listener = l;
+				return () => {
+					listener = undefined;
+				};
+			},
+			snapshot: makeSnapshot,
+		} as unknown as AgentRuntime;
+		const session = new SessionRuntime(
+			makeAgentConfig({
+				execution: { loopDetection: { softThreshold: 3, hardThreshold: 5 } },
+			}),
+			{
+				createAgentRuntimeImpl: (config) => {
+					hooks = config.hooks;
+					return runtime;
+				},
+			},
+		);
+		await session.run("loop-me");
+
+		const ctx = {
+			snapshot: makeSnapshot(),
+			tool: { name: "same" },
+			toolCall: {
+				type: "tool-call",
+				toolCallId: "tc3",
+				toolName: "same",
+				input: { a: 1 },
+			},
+			input: { a: 1 },
+			result: { output: "the real tool output" },
+			startedAt: new Date(0),
+			endedAt: new Date(0),
+			durationMs: 0,
+		};
+
+		// The third identical call armed the substitution: the model must see
+		// the warning instead of the actual (identical) tool output.
+		const control = await hooks?.afterTool?.(ctx as never);
+		expect(control?.result).toMatchObject({
+			output:
+				"Detected 3 consecutive identical calls to `same`; consider trying a different approach.",
+		});
+
+		// The substitution is consumed once; a later call for the same id is
+		// no longer rewritten.
+		const second = await hooks?.afterTool?.(ctx as never);
+		expect(second).toBeUndefined();
+
+		// The user-visible notice stays in the transcript.
+		expect(session.getMessages()).toContainEqual(
+			expect.objectContaining({
+				role: "user",
+				metadata: expect.objectContaining({ kind: "loop_detection_notice" }),
+			}),
+		);
 	});
 
 	it("resets loop detection when run() starts a fresh conversation", async () => {

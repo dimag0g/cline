@@ -344,6 +344,14 @@ export class SessionRuntime {
 	private readonly mistakeTracker: MistakeTracker;
 	private readonly loopTracker: LoopDetectionTracker;
 	/**
+	 * Tool-call IDs whose soft loop-detection verdict should replace the
+	 * upcoming tool result with the recovery notice, so the model sees the
+	 * warning in place of whatever the tool was about to return. Armed by
+	 * `inspectLoopForToolCall` and consumed (deleted) by the `afterTool`
+	 * hook wrapper; cleared at each run start.
+	 */
+	private readonly pendingLoopWarningByToolCallId = new Map<string, string>();
+	/**
 	 * True when `execution.loopDetection === false` at construction
 	 * time. Loop inspection is skipped entirely — the tracker still
 	 * exists for API compatibility but is never fed.
@@ -918,6 +926,7 @@ export class SessionRuntime {
 		this.currentRunUsage = { inputTokens: 0, outputTokens: 0 };
 		this.toolStartedAt.clear();
 		this.toolInputs.clear();
+		this.pendingLoopWarningByToolCallId.clear();
 		this.currentTurnSuccessfulTools = 0;
 		this.currentTurnFailedTools = 0;
 		this.currentTurnFailureDetails = [];
@@ -1206,6 +1215,23 @@ export class SessionRuntime {
 				const stopped = await trackerSettled();
 				if (stopped) return stopped;
 				const control = await hooks.afterTool?.(ctx);
+				// A soft loop-detection verdict arms a substitution for this tool call
+				const toolCall = ctx.toolCall;
+				if (toolCall) {
+					const pendingWarning = this.pendingLoopWarningByToolCallId.get(
+						toolCall.toolCallId,
+					);
+					if (pendingWarning !== undefined) {
+						this.pendingLoopWarningByToolCallId.delete(toolCall.toolCallId);
+						return {
+							...control,
+							result: {
+								...(control?.result ?? ctx.result),
+								output: pendingWarning,
+							},
+						};
+					}
+				}
 				const result = control?.result ?? ctx.result;
 				if (ctx.tool.resultPolicy === "cache-oversized") {
 					const { text: previewText } = prepareToolResultPreview(
@@ -1359,6 +1385,7 @@ export class SessionRuntime {
 					event.toolCall.toolName,
 					event.toolCall.input,
 					event.iteration,
+					event.toolCall.toolCallId,
 				);
 				break;
 			}
@@ -1515,7 +1542,11 @@ export class SessionRuntime {
 	 * the returned verdict. Parity with pre-Step-9 agent.ts L917-954:
 	 *
 	 *   - `"soft"`  → append a recovery notice telling the model to
-	 *                 change approach;
+	 *                 change approach, AND arm it as a pending substitution
+	 *                 for `toolCallId` so the runtime's `afterTool` wrapper
+	 *                 replaces whatever the tool was about to return with
+	 *                 the warning — the model sees the notice in place of
+	 *                 another identical result;
 	 *   - `"hard"`  → feed `MistakeTracker.record` with
 	 *                 `forceAtLimit:true`. When the tracker returns
 	 *                 `action: "stop"`, append the stop notice and
@@ -1525,6 +1556,7 @@ export class SessionRuntime {
 		toolName: string,
 		input: unknown,
 		iteration: number,
+		toolCallId: string,
 	): void {
 		if (this.trackerAbortInFlight || this.loopDetectionDisabled) {
 			return;
@@ -1538,7 +1570,18 @@ export class SessionRuntime {
 				this.conversation.appendMessage({
 					role: "user",
 					content: [{ type: "text", text: verdict.message }],
+					metadata: { kind: "loop_detection_notice", userRunSpan: 0 },
 				});
+				this.emitLegacyEvent({
+					type: "notice",
+					noticeType: "status",
+					reason: "loop_detection",
+					message: verdict.message,
+				});
+				// The notice above is the user-visible copy. Also arm the
+				// substitution so the model's view of this tool result is the
+				// warning instead of yet another identical output.
+				this.pendingLoopWarningByToolCallId.set(toolCallId, verdict.message);
 			}
 			return;
 		}

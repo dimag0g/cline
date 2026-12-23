@@ -586,6 +586,27 @@ describe("SdkInteractionCoordinator", () => {
 		})
 	})
 
+	it("shows a loop-specific stop message when repeated identical tool calls reach the limit", async () => {
+		const task = createTaskProxy("session-123", vi.fn(), vi.fn())
+		const coordinator = new SdkInteractionCoordinator({
+			messages: new SdkMessageCoordinator({ getTask: () => task }),
+			getSessionId: () => "session-123",
+			postStateToWebview: vi.fn().mockResolvedValue(undefined),
+		})
+
+		await coordinator.handleConsecutiveMistakeLimitReached({
+			iteration: 5,
+			consecutiveMistakes: 5,
+			maxConsecutiveMistakes: 5,
+			reason: "tool_execution_failed",
+			details: "Detected 5 consecutive identical calls to `read_files`; stopping to avoid a loop.",
+		})
+
+		const stopMessage = task.messageStateHandler.getClineMessages()[0]
+		expect(stopMessage.text).toContain("stopped to avoid a loop")
+		expect(stopMessage.text).not.toContain("errors in a row")
+	})
+
 	it("clears pending tool approvals as rejected", async () => {
 		const task = createTaskProxy("session-123", vi.fn(), vi.fn())
 		const recordDeniedToolApproval = vi.fn()

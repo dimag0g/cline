@@ -42,6 +42,7 @@ export async function updateSettingsCli(controller: Controller, request: UpdateS
 			// Fields requiring special logic (telemetry, merging, etc.)
 			telemetrySetting,
 			useAutoCondense,
+			breakEndlessLoopsEnabled,
 			worktreesEnabled,
 			subagentsEnabled,
 			browserSettings,
@@ -125,6 +126,10 @@ export async function updateSettingsCli(controller: Controller, request: UpdateS
 				)
 			}
 			controller.stateManager.setGlobalState("useAutoCondense", useAutoCondense)
+		}
+
+		if (breakEndlessLoopsEnabled !== undefined) {
+			controller.stateManager.setGlobalState("breakEndlessLoopsEnabled", breakEndlessLoopsEnabled)
 		}
 
 		// Update worktrees setting

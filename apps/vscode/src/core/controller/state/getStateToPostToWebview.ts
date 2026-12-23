@@ -42,6 +42,7 @@ export async function getStateToPostToWebview(controller: {
 	const preferredLanguage = stateManager.getGlobalSettingsKey("preferredLanguage")
 	const mode = stateManager.getGlobalSettingsKey("mode")
 	const useAutoCondense = stateManager.getGlobalSettingsKey("useAutoCondense")
+	const breakEndlessLoopsEnabled = stateManager.getGlobalSettingsKey("breakEndlessLoopsEnabled")
 	const compactionStrategy = readCompactionStrategyGlobally()
 	const webSearchEnabled = isModelToolEnabledGlobally("web_search")
 	const subagentsEnabled = stateManager.getGlobalSettingsKey("subagentsEnabled")
@@ -123,6 +124,7 @@ export async function getStateToPostToWebview(controller: {
 		preferredLanguage,
 		mode,
 		useAutoCondense,
+		breakEndlessLoopsEnabled: breakEndlessLoopsEnabled ?? true,
 		compactionStrategy,
 		webSearchEnabled,
 		subagentsEnabled,

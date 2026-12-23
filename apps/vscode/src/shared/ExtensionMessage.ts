@@ -123,6 +123,7 @@ export interface ExtensionState {
 	localAgentsRulesToggles: ClineRulesToggles
 	mcpResponsesCollapsed?: boolean
 	useAutoCondense?: boolean
+	breakEndlessLoopsEnabled?: boolean
 	compactionStrategy?: string
 	webSearchEnabled?: boolean
 	subagentsEnabled?: boolean
@@ -249,6 +250,7 @@ export type ClineAsk =
 export type ClineSay =
 	| "task"
 	| "error"
+	| "loop_detection_notice"
 	| "api_req_started"
 	| "api_req_finished"
 	| "text"
