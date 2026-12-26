@@ -68,6 +68,9 @@ const GLOBAL_STATE_FIELDS = {
 	clineVersion: { default: undefined as string | undefined },
 	"cline.generatedMachineId": { default: undefined as string | undefined }, // Note, distinctId reads/writes this directly from/to StorageContext before StateManager is initialized.
 	lastShownAnnouncementId: { default: undefined as string | undefined },
+	customActSystemPromptTemplate: { default: undefined as string | undefined },
+	customYoloSystemPromptTemplate: { default: undefined as string | undefined },
+	customPlanSystemPromptTemplate: { default: undefined as string | undefined },
 	taskHistory: { default: [] as HistoryItem[], isAsync: true },
 	userInfo: { default: undefined as UserInfo | undefined },
 	favoritedModelIds: { default: [] as string[] },

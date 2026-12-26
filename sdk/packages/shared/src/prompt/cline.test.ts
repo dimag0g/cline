@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
 	buildClineSystemPrompt,
+	DEFAULT_CLINE_PLAN_MODE_SYSTEM_PROMPT,
 	MODE_TAG_INSTRUCTIONS,
 	PLAN_MODE_INSTRUCTIONS,
 	PLAN_MODE_INSTRUCTIONS_MANUAL_SWITCH,
 	processWorkspaceInfo,
 } from "./cline";
+import { DEFAULT_CLINE_SYSTEM_PROMPTS } from "./system";
 
 const BASE_OPTIONS = {
 	ide: "VS Code",
@@ -80,6 +82,33 @@ describe("buildClineSystemPrompt mode instructions", () => {
 		expect(PLAN_MODE_INSTRUCTIONS_MANUAL_SWITCH).toContain("Plan/Act toggle");
 	});
 
+	it("uses a custom Plan mode prompt as the complete Plan mode template", () => {
+		const planPrompt = buildClineSystemPrompt({
+			...BASE_OPTIONS,
+			mode: "plan",
+			customPromptTemplate: "Act mode prompt.",
+			customPlanModePromptTemplate: "Plan mode prompt.",
+		});
+		const actPrompt = buildClineSystemPrompt({
+			...BASE_OPTIONS,
+			mode: "act",
+			customPromptTemplate: "Act mode prompt.",
+			customPlanModePromptTemplate: "Plan mode prompt.",
+		});
+
+		expect(planPrompt).toBe("Plan mode prompt.");
+		expect(planPrompt).not.toContain("Act mode prompt.");
+		expect(planPrompt).not.toContain(PLAN_MODE_INSTRUCTIONS_MANUAL_SWITCH);
+		expect(actPrompt).toContain("Act mode prompt.");
+		expect(actPrompt).not.toContain("Plan mode prompt for");
+	});
+
+	it("seeds the Plan mode prompt file with the Act prompt and manual-switch instructions", () => {
+		expect(DEFAULT_CLINE_PLAN_MODE_SYSTEM_PROMPT).toBe(
+			`${DEFAULT_CLINE_SYSTEM_PROMPTS.ACT}\n\n${PLAN_MODE_INSTRUCTIONS_MANUAL_SWITCH}`,
+		);
+	});
+
 	it("explains mode tags when the mode defaults to act", () => {
 		expect(buildClineSystemPrompt({ ...BASE_OPTIONS })).toContain(
 			MODE_TAG_INSTRUCTIONS,
@@ -138,5 +167,43 @@ describe("buildClineSystemPrompt mode instructions", () => {
 			overridePrompt: "You are a custom agent.",
 		});
 		expect(prompt).toBe("You are a custom agent.");
+	});
+
+	it("uses a custom prompt template and resolves its supported variables", () => {
+		const prompt = buildClineSystemPrompt({
+			...BASE_OPTIONS,
+			mode: "plan",
+			providerId: "cline",
+			metadata: "workspace metadata",
+			rules: "Always speak like a pirate.",
+			customPromptTemplate:
+				"{{IDE_NAME}}|{{CWD}}|{{PLATFORM_NAME}}|{{CURRENT_DATE}}|{{CLINE_RULES}}|{{CLINE_METADATA}}|{{UNKNOWN}}",
+		});
+
+		expect(prompt).toContain("VS Code|/workspace/project|linux|");
+		expect(prompt).toContain("Always speak like a pirate.");
+		expect(prompt).toContain("# Workspace Configuration\nworkspace metadata");
+		expect(prompt).toContain("{{UNKNOWN}}");
+		expect(prompt).not.toContain("{{CURRENT_DATE}}");
+	});
+
+	it("uses the built-in prompt when the custom template is blank", () => {
+		const prompt = buildClineSystemPrompt({
+			...BASE_OPTIONS,
+			customPromptTemplate: " \n ",
+		});
+
+		expect(prompt).toContain("You are Cline, an AI coding agent.");
+	});
+
+	it("uses the custom YOLO template instead of the Act template in YOLO mode", () => {
+		const prompt = buildClineSystemPrompt({
+			...BASE_OPTIONS,
+			mode: "yolo",
+			customPromptTemplate: "Custom Act prompt.",
+			customYoloPromptTemplate: "Custom YOLO prompt.",
+		});
+
+		expect(prompt).toBe("Custom YOLO prompt.");
 	});
 });

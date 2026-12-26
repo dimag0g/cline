@@ -339,6 +339,7 @@ export { validateWithZod, zodToJsonSchema } from "./parse/zod";
 export type { ClineSystemPromptOptions } from "./prompt/cline";
 export {
 	buildClineSystemPrompt,
+	DEFAULT_CLINE_PLAN_MODE_SYSTEM_PROMPT,
 	MODE_TAG_INSTRUCTIONS,
 	PLAN_MODE_INSTRUCTIONS,
 	PLAN_MODE_INSTRUCTIONS_MANUAL_SWITCH,
@@ -365,6 +366,7 @@ export {
 	stripModeNotices,
 	xmlTagsRemoval,
 } from "./prompt/format";
+export { DEFAULT_CLINE_SYSTEM_PROMPTS } from "./prompt/system";
 export {
 	type ProviderAuthInfo,
 	type ProviderLocalCli,

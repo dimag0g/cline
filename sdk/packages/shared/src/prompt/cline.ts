@@ -22,8 +22,8 @@ User messages arrive wrapped in a <user_input mode="..."> tag. The mode attribut
  * for read-only investigation -- so the contract must spell out that it is
  * inspection-only there. Prompting is the first line of defense; the
  * plan-mode command-guard hook (registered by the core runtime builder for
- * plan-mode sessions) is the hard backstop that rejects file-editing
- * run_commands calls with a tool error before approval or execution.
+ * plan-mode sessions) is the hard backstop that rejects file-editing run_commands
+ * calls with a tool error before approval or execution.
  */
 const PLAN_MODE_INSTRUCTIONS_BASE = `# Plan Mode
 
@@ -51,6 +51,10 @@ Once the user has reviewed your plan and explicitly approved it in a follow-up m
 export const PLAN_MODE_INSTRUCTIONS_MANUAL_SWITCH = `${PLAN_MODE_INSTRUCTIONS_BASE}
 
 Once you have presented your plan, end your turn and wait for the user's response. You do NOT have the ability to switch to act mode yourself -- the user must do it manually with the Plan/Act toggle once they are satisfied with the plan. If the task requires tools that are only available in act mode, ask the user to "toggle to Act mode" (use those words).`;
+
+export const DEFAULT_CLINE_PLAN_MODE_SYSTEM_PROMPT = `${DEFAULT_CLINE_SYSTEM_PROMPTS.ACT}
+
+${PLAN_MODE_INSTRUCTIONS_MANUAL_SWITCH}`;
 
 function redactRemoteUrlCredentials(remote: string): string {
 	const schemeEnd = remote.indexOf("://");
@@ -137,6 +141,12 @@ export interface ClineSystemPromptOptions
 	workspaceRoot?: string;
 	/** Per-request system prompt override */
 	overridePrompt?: string;
+	/** Custom system prompt template, with the same substitutions as the default prompt */
+	customPromptTemplate?: string;
+	/** Custom YOLO system prompt template */
+	customYoloPromptTemplate?: string;
+	/** Complete custom system prompt template for plan mode */
+	customPlanModePromptTemplate?: string;
 	/** Provider ID — used to gate Cline-specific metadata injection */
 	providerId?: string;
 	/**
@@ -147,6 +157,25 @@ export interface ClineSystemPromptOptions
 	 * calling a tool that is not in its toolset.
 	 */
 	planModeSwitchTool?: boolean;
+}
+
+/**
+ * Picks the custom prompt template for the given mode, or undefined when no
+ * usable custom template is set (blank/missing files fall back to defaults).
+ */
+function selectCustomBasePrompt(
+	mode: string | undefined,
+	customActTemplate: string | undefined,
+	customYoloTemplate: string | undefined,
+	customPlanModeTemplate: string | undefined,
+): string | undefined {
+	const selected =
+		mode === "yolo"
+			? customYoloTemplate
+			: mode === "plan" && customPlanModeTemplate?.trim()
+				? customPlanModeTemplate
+				: customActTemplate;
+	return selected?.trim() || undefined;
 }
 
 export function buildClineSystemPrompt(
@@ -160,6 +189,9 @@ export function buildClineSystemPrompt(
 		metadata,
 		rules,
 		overridePrompt,
+		customPromptTemplate,
+		customYoloPromptTemplate,
+		customPlanModePromptTemplate,
 		providerId,
 		planModeSwitchTool = true,
 	} = options;
@@ -178,17 +210,13 @@ export function buildClineSystemPrompt(
 		return trimmed;
 	}
 
-	const basePrompt =
-		mode === "yolo"
-			? DEFAULT_CLINE_SYSTEM_PROMPTS.YOLO
-			: DEFAULT_CLINE_SYSTEM_PROMPTS.ACT;
-
 	// Keep mode semantics shared across hosts, but omit the plan/act workflow
-	// instructions in YOLO mode. Caller rules apply in every mode.
+	// instructions in YOLO mode. Caller rules apply in every mode. A custom
+	// Plan mode prompt replaces the built-in contract entirely.
 	const effectiveRules = [
 		rules,
 		mode === "yolo" ? undefined : MODE_TAG_INSTRUCTIONS,
-		mode === "plan"
+		mode === "plan" && !customPlanModePromptTemplate?.trim()
 			? planModeSwitchTool
 				? PLAN_MODE_INSTRUCTIONS
 				: PLAN_MODE_INSTRUCTIONS_MANUAL_SWITCH
@@ -196,6 +224,10 @@ export function buildClineSystemPrompt(
 	]
 		.filter(Boolean)
 		.join("\n\n");
+
+	const basePrompt =
+		selectCustomBasePrompt(mode, customPromptTemplate, customYoloPromptTemplate, customPlanModePromptTemplate) ??
+		(mode === "yolo" ? DEFAULT_CLINE_SYSTEM_PROMPTS.YOLO : DEFAULT_CLINE_SYSTEM_PROMPTS.ACT);
 
 	return basePrompt
 		.replace("{{PLATFORM_NAME}}", platform)

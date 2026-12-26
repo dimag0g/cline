@@ -93,6 +93,24 @@ service FileService {
 
   // Deletes an existing skill directory
   rpc deleteSkillFile(DeleteSkillRequest) returns (SkillsToggles);
+
+  // Selects a custom system prompt file and returns its path
+  rpc selectActModePromptFile(EmptyRequest) returns (String);
+
+  // Reverts to the built-in system prompt
+  rpc revertCustomActModePrompt(EmptyRequest) returns (Empty);
+
+  // Selects a custom YOLO system prompt file and returns its path
+  rpc selectYoloModePromptFile(EmptyRequest) returns (String);
+
+  // Reverts to the built-in YOLO system prompt
+  rpc revertCustomYoloModePrompt(EmptyRequest) returns (Empty);
+
+  // Selects an additional plan mode prompt file and returns its path
+  rpc selectPlanModePromptFile(EmptyRequest) returns (String);
+
+  // Removes the additional plan mode prompt
+  rpc revertCustomPlanModePrompt(EmptyRequest) returns (Empty);
 }
 
 // Response for refreshRules operation

@@ -29,6 +29,7 @@ import {
 	OLLAMA_DEFAULT_CONTEXT_WINDOW,
 } from "@cline/llms"
 import { buildClineSystemPrompt, isClineProvider } from "@cline/shared"
+import { readFileStrippingUtf8Bom } from "@cline/shared/node"
 import type { ApiConfiguration } from "@shared/api"
 import { ClineClient } from "@shared/cline"
 import type { HistoryItem } from "@shared/HistoryItem"
@@ -190,6 +191,17 @@ function resolveWorkspaceName(workspacePath: string): string {
 	const withoutTrailingSeparators = trimmed.replace(/[\\/]+$/, "")
 	const name = withoutTrailingSeparators.split(/[\\/]/).filter(Boolean).pop()?.trim()
 	return name || "workspace"
+}
+
+/** Reads a custom prompt file, falling back to undefined (default prompt) if unreadable. */
+async function readCustomPromptFile(filePath: string | undefined): Promise<string | undefined> {
+	if (!filePath) return undefined
+	try {
+		return await readFileStrippingUtf8Bom(filePath)
+	} catch (error) {
+		Logger.warn(`[SessionFactory] Failed to read custom prompt file ${filePath}:`, error)
+		return undefined
+	}
 }
 
 function hasStaleDisabledReasoningFields(reasoning: ProviderReasoningSettings | undefined): boolean {
@@ -1043,6 +1055,11 @@ export async function buildSessionConfig(input: SessionConfigInput): Promise<Cor
 		}
 	}
 
+	const [customPromptTemplate, customYoloPromptTemplate, customPlanModePromptTemplate] = await Promise.all([
+		readCustomPromptFile(StateManager.get().getGlobalStateKey("customActSystemPromptTemplate")),
+		readCustomPromptFile(StateManager.get().getGlobalStateKey("customYoloSystemPromptTemplate")),
+		readCustomPromptFile(StateManager.get().getGlobalStateKey("customPlanSystemPromptTemplate")),
+	])
 	let systemPrompt = ""
 	try {
 		const workspaceName = resolveWorkspaceName(cwd)
@@ -1051,6 +1068,9 @@ export async function buildSessionConfig(input: SessionConfigInput): Promise<Cor
 			workspaceRoot,
 			workspaceName,
 			metadata: workspaceMetadata,
+			customPromptTemplate,
+			customYoloPromptTemplate,
+			customPlanModePromptTemplate,
 			mode: mode === "plan" ? "plan" : "act",
 			providerId,
 			platform: input.runtime?.platform ?? process.platform,

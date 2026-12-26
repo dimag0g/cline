@@ -40,6 +40,9 @@ export async function getStateToPostToWebview(controller: {
 	const autoApprovalSettings = stateManager.getGlobalSettingsKey("autoApprovalSettings")
 	const browserSettings = stateManager.getGlobalSettingsKey("browserSettings")
 	const preferredLanguage = stateManager.getGlobalSettingsKey("preferredLanguage")
+	const customActSystemPromptTemplate = stateManager.getGlobalStateKey("customActSystemPromptTemplate")
+	const customYoloSystemPromptTemplate = stateManager.getGlobalStateKey("customYoloSystemPromptTemplate")
+	const customPlanSystemPromptTemplate = stateManager.getGlobalStateKey("customPlanSystemPromptTemplate")
 	const mode = stateManager.getGlobalSettingsKey("mode")
 	const useAutoCondense = stateManager.getGlobalSettingsKey("useAutoCondense")
 	const breakEndlessLoopsEnabled = stateManager.getGlobalSettingsKey("breakEndlessLoopsEnabled")
@@ -122,6 +125,9 @@ export async function getStateToPostToWebview(controller: {
 		autoApprovalSettings,
 		browserSettings,
 		preferredLanguage,
+		customActSystemPromptTemplate,
+		customYoloSystemPromptTemplate,
+		customPlanSystemPromptTemplate,
 		mode,
 		useAutoCondense,
 		breakEndlessLoopsEnabled: breakEndlessLoopsEnabled ?? true,

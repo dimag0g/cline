@@ -48,6 +48,9 @@ export interface ExtensionState {
 	browserSettings: BrowserSettings
 	remoteBrowserHost?: string
 	preferredLanguage?: string
+	customActSystemPromptTemplate?: string
+	customYoloSystemPromptTemplate?: string
+	customPlanSystemPromptTemplate?: string
 	mode: Mode
 	clineMessages: ClineMessage[]
 	checkpointRestoreInput?: {

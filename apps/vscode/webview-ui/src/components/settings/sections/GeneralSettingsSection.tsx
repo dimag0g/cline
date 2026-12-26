@@ -2,7 +2,10 @@ import { VSCodeCheckbox, VSCodeLink } from "@vscode/webview-ui-toolkit/react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useExtensionState } from "@/context/ExtensionStateContext"
 import PreferredLanguageSetting from "../PreferredLanguageSetting"
+import PlanModePromptSetting from "../PromptSettingPlan"
 import Section from "../Section"
+import SystemPromptTemplateSetting from "../PromptSettingAct"
+import YoloSystemPromptSetting from "../PromptSettingYolo"
 import { updateSetting } from "../utils/settingsHandlers"
 
 interface GeneralSettingsSectionProps {
@@ -17,6 +20,10 @@ const GeneralSettingsSection = ({ renderSectionHeader }: GeneralSettingsSectionP
 			{renderSectionHeader("general")}
 			<Section>
 				<PreferredLanguageSetting />
+
+				<YoloSystemPromptSetting />
+				<PlanModePromptSetting />
+				<SystemPromptTemplateSetting />
 
 				<div className="mb-[5px]">
 					<Tooltip>
